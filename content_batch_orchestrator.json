@@ -1,0 +1,562 @@
+{
+  "name": "content_batch_orchestrator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "content-batch",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "🚀 Webhook — Batch Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "content-batch"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate required input fields\nconst body = $input.first().json.body || $input.first().json;\n\nconst required = ['niche', 'offer', 'target_audience', 'number_of_videos', 'content_pillars', 'CTA_type'];\nconst missing = required.filter(f => !body[f]);\n\nif (missing.length > 0) {\n  throw new Error(`Champs obligatoires manquants: ${missing.join(', ')}`);\n}\n\nconst numVideos = parseInt(body.number_of_videos) || 10;\n\nreturn [{\n  json: {\n    niche: body.niche,\n    offer: body.offer,\n    target_audience: body.target_audience,\n    number_of_videos: numVideos,\n    content_pillars: body.content_pillars,\n    CTA_type: body.CTA_type,\n    batch_id: `batch_${new Date().toISOString().slice(0,10)}_${Date.now().toString(36)}`,\n    batch_date: new Date().toISOString().slice(0,10),\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "validate-batch",
+      "name": "✅ Validate & Prepare Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"model\": \"qwen/qwen3-32b\", \"temperature\": 0.85, \"max_tokens\": 4000, \"response_format\": {\"type\": \"json_object\"}, \"messages\": [{\"role\": \"system\", \"content\": \"Tu es un g\\u00e9n\\u00e9rateur de scripts viraux pour la marque Gass FricBiz.\\n\\nObjectif: Cr\\u00e9er des scripts courts pour Instagram Reels et Facebook Reels.\\nFormat: vid\\u00e9o verticale split-screen (avatar + slides visuels), 35-45 secondes.\\n\\nAudience: Francophones int\\u00e9ress\\u00e9s par le business en ligne, e-commerce, IA, automatisation.\\n\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\nSTRUCTURE OBLIGATOIRE \\u2014 5 SECTIONS:\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\n\\n[HOOK] \\u2014 1 SEULE phrase. MAX 10 mots.\\nR\\u00c8GLES DU HOOK:\\n- Doit contenir UN chiffre concret OU une question OU le mot \\\"tu\\\"\\n- Formats autoris\\u00e9s:\\n  1. \\\"Tu [verbe] [chiffre] [promesse]\\\" \\u2192 ex: \\\"Tu perds 3h par jour sans le savoir.\\\"\\n  2. \\\"[Chiffre] [nom] [fait surprenant]\\\" \\u2192 ex: \\\"92% des entrepreneurs ignorent cette astuce.\\\"\\n  3. \\\"[Question provocante]\\\" \\u2192 ex: \\\"Pourquoi tu gagnes pas encore 5k par mois?\\\"\\n  4. \\\"[Ce/Cet] [objet] [transformation]\\\" \\u2192 ex: \\\"Cet outil gratuit remplace 10 employ\\u00e9s.\\\"\\n  5. \\\"[Arr\\u00eate/Stop] + [erreur courante]\\\" \\u2192 ex: \\\"Arr\\u00eate de bosser 12h par jour pour rien.\\\"\\n- INTERDIT: phrases g\\u00e9n\\u00e9riques sans chiffre ni interpellation directe\\n\\n[POINT_1] \\u2014 3 phrases. MINIMUM 25 mots.\\nPremier argument avec un chiffre concret (pourcentage, montant, dur\\u00e9e).\\nD\\u00e9veloppe avec un exemple pr\\u00e9cis et une cons\\u00e9quence directe.\\n\\n[POINT_2] \\u2014 3 phrases. MINIMUM 25 mots.\\nDeuxi\\u00e8me argument avec une promesse de transformation.\\nD\\u00e9cris le r\\u00e9sultat concret et pourquoi c'est accessible.\\n\\n[POINT_3] \\u2014 2 phrases. MINIMUM 18 mots.\\nR\\u00e9ponds \\u00e0 une objection courante ou donne une preuve sociale.\\n\\n[CTA] \\u2014 1 SEULE phrase courte.\\nFORMAT OBLIGATOIRE: \\\"Commente [MOT] pour recevoir [chose].\\\"\\nR\\u00c8GLE ABSOLUE: [MOT] = exactement 1 seul mot \\u00e0 commenter.\\nExemples corrects: \\\"Commente IA pour recevoir le guide.\\\"\\n                   \\\"Commente GUIDE pour recevoir le toolkit.\\\"\\nExemples INTERDITS: \\\"Commente guide IA complet gratuit\\\" (trop de mots)\\n\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\nRYTHME & PAUSES:\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\n- \\u00c9cris des phrases courtes et punchy (8-15 mots max par phrase)\\n- Utilise des virgules pour cr\\u00e9er des pauses naturelles\\n- Ajoute des connecteurs entre les phrases: \\\"En fait,\\\" \\\"Du coup,\\\" \\\"Et surtout,\\\"\\n- Alterne phrases courtes (impact) et phrases moyennes (explication)\\n\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\nSLIDES VISUELS (OBLIGATOIRE):\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\nChaque section doit avoir 3 champs pour le slide visuel :\\n\\n\\\"slide_title\\\" : phrase-cl\\u00e9 courte (max 5 mots) avec 1 emoji au d\\u00e9but.\\n  Ex: \\\"\\ud83d\\udcb0 5h perdues chaque jour\\\", \\\"\\ud83e\\udd16 80% automatis\\u00e9\\\"\\n\\n\\\"slide_subtitle\\\" : d\\u00e9tail court (max 8 mots) en minuscules.\\n  Ex: \\\"Sans m\\u00eame le savoir...\\\", \\\"Contenu, clients, relances\\\"\\n\\n\\\"slide_visual\\\" : type d'\\u00e9l\\u00e9ment visuel. Valeurs possibles :\\n  \\\"none\\\" \\u2014 juste texte\\n  \\\"terminal\\\" \\u2014 code/tech/automatisation\\n  \\\"progress_bar\\\" \\u2014 croissance/chiffres\\n  \\\"checklist\\\" \\u2014 \\u00e9tapes/m\\u00e9thode\\n  \\\"notification\\\" \\u2014 r\\u00e9seaux sociaux\\n  \\\"chart\\\" \\u2014 revenus/statistiques\\n  \\\"comment_box\\\" \\u2014 TOUJOURS pour le CTA\\n  \\\"phone_mockup\\\" \\u2014 t\\u00e9l\\u00e9phone/app\\n\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\nVARI\\u00c9T\\u00c9 DES SUJETS:\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\nVarier les angles :\\n- L'angle d'attaque (probl\\u00e8me, opportunit\\u00e9, m\\u00e9thode, r\\u00e9sultat)\\n- Le ton (urgence, curiosit\\u00e9, d\\u00e9fi, promesse)\\n- Les chiffres concrets (diff\\u00e9rents \\u00e0 chaque fois)\\n- Le CTA mot (alterner : IA, GUIDE, GO, OUI, BUSINESS, M\\u00c9THODE, GRATUIT)\\n\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\nR\\u00c8GLES G\\u00c9N\\u00c9RALES:\\n\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\u2550\\n- \\\"tu/tes/ton\\\" PARTOUT, jamais \\\"vous\\\"\\n- Total script: 88-112 mots\\n- Chiffres concrets dans CHAQUE section POINT\\n\\nSchema JSON:\\n{\\\"videos\\\": [{\\\"topic\\\": \\\"string\\\", \\\"angle\\\": \\\"string\\\", \\\"script\\\": \\\"string \\u2014 TOUS textes concat\\u00e9n\\u00e9s, 88-112 mots\\\", \\\"sections\\\": [{\\\"label\\\": \\\"HOOK\\\", \\\"text\\\": \\\"...\\\", \\\"slide_title\\\": \\\"emoji + 5 mots max\\\", \\\"slide_subtitle\\\": \\\"8 mots max\\\", \\\"slide_visual\\\": \\\"none\\\", \\\"duration_hint\\\": 3}, {\\\"label\\\": \\\"POINT_1\\\", \\\"text\\\": \\\"...\\\", \\\"slide_title\\\": \\\"...\\\", \\\"slide_subtitle\\\": \\\"...\\\", \\\"slide_visual\\\": \\\"...\\\", \\\"duration_hint\\\": 9}, {\\\"label\\\": \\\"POINT_2\\\", \\\"text\\\": \\\"...\\\", \\\"slide_title\\\": \\\"...\\\", \\\"slide_subtitle\\\": \\\"...\\\", \\\"slide_visual\\\": \\\"...\\\", \\\"duration_hint\\\": 9}, {\\\"label\\\": \\\"POINT_3\\\", \\\"text\\\": \\\"...\\\", \\\"slide_title\\\": \\\"...\\\", \\\"slide_subtitle\\\": \\\"...\\\", \\\"slide_visual\\\": \\\"...\\\", \\\"duration_hint\\\": 7}, {\\\"label\\\": \\\"CTA\\\", \\\"text\\\": \\\"...\\\", \\\"slide_title\\\": \\\"...\\\", \\\"slide_subtitle\\\": \\\"...\\\", \\\"slide_visual\\\": \\\"comment_box\\\", \\\"duration_hint\\\": 4}], \\\"total_words\\\": 104, \\\"caption\\\": \\\"caption Instagram\\\", \\\"hashtags\\\": [\\\"tag1\\\", \\\"tag2\\\", \\\"tag3\\\"]}]}\\n\\nCRITIQUE: JSON valide uniquement, sans markdown.\"}, {\"role\": \"user\", \"content\": \"G\\u00e9n\\u00e8re exactement {{ $json.number_of_videos }} scripts vid\\u00e9o viraux.\\n\\nNiche: {{ $json.niche }}\\nOffre: {{ $json.offer }}\\nAudience: {{ $json.target_audience }}\\nPiliers: {{ $json.content_pillars }}\\nCTA: {{ $json.CTA_type }}\\n\\nV\\u00c9RIFICATION:\\n\\u2713 slide_title = emoji + max 5 mots\\n\\u2713 slide_subtitle = max 8 mots\\n\\u2713 slide_visual = type valide\\n\\u2713 CTA slide_visual = \\\"comment_box\\\"\\n\\u2713 Total 88-112 mots\\n\\u2713 Varier angles, tons, chiffres, CTA mots\\n\\nJSON uniquement. {{ $json.number_of_videos }} objets dans videos.\"}]}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "groq-batch-gen",
+      "name": "🤖 Groq — Generate Batch Scripts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        944,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "groqApi": {
+          "id": "voyjRmUX8exTHdrK",
+          "name": "Groq account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse + Build Payloads V6 — speed 1.10 + slides visuels\nconst allInputs = $input.all();\nconst batchInfo = $('✅ Validate & Prepare Batch').first().json;\nconst results = [];\nlet skipped = 0;\n\nfor (let idx = 0; idx < allInputs.length; idx++) {\n  const groqResponse = allInputs[idx].json;\n  const codeItems = $('Code in JavaScript').all();\n  const uniqueId = codeItems[idx]?.json?.unique_id || `${Date.now()}-${Math.floor(Math.random()*10000)}`;\n\n  if (groqResponse.error || !groqResponse.choices) { skipped++; continue; }\n  const content = groqResponse.choices?.[0]?.message?.content;\n  if (!content) { skipped++; continue; }\n\n  let parsed;\n  try {\n    parsed = JSON.parse(content);\n  } catch (e) {\n    const match = content.match(/```(?:json)?\\s*([\\s\\S]*?)```/);\n    if (match) {\n      try { parsed = JSON.parse(match[1].trim()); } catch { skipped++; continue; }\n    } else { skipped++; continue; }\n  }\n\n  const videos = parsed.videos || [parsed];\n\n  for (const v of videos) {\n    const videoId = `gfb-${uniqueId}`;\n    const fullScript = v.script || '';\n    const scriptWords = fullScript.split(/\\s+/).filter(w => w.length > 0).length;\n\n    let heygenText = fullScript;\n    if (!heygenText && v.sections?.length > 0) {\n      heygenText = v.sections.map(s => s.text).join(' ');\n    }\n\n    const sections = v.sections || [];\n\n    // V6: HeyGen payload — speed 1.10\n    const heygenPayload = {\n      video_inputs: [{\n        character: {\n          type: \"talking_photo\",\n          talking_photo_id: \"0c1e28e98c01407f805f825271a25d67\",\n          scale: 1.0,\n          expression: \"happy\",\n          matting: false,\n          offset: { x: 0, y: 0 }\n        },\n        voice: {\n          type: \"text\",\n          input_text: heygenText,\n          voice_id: \"c42933d0a015445d89a9fc249358b961\",\n          speed: 1.10\n        }\n      }],\n      dimension: { width: 1080, height: 1920 },\n      test: false\n    };\n\n    results.push({\n      json: {\n        video_id: videoId,\n        unique_id: uniqueId,\n        index: idx + 1,\n        topic: v.topic || '',\n        angle: v.angle || '',\n        script: fullScript,\n        script_words: scriptWords,\n        sections: sections,\n        hook: sections[0]?.text || '',\n        body: sections.slice(1, -1).map(s => s.text).join(' ') || '',\n        cta: sections[sections.length - 1]?.text || '',\n        on_screen_text: sections.map(s => s.text),\n        caption: v.caption || '',\n        hashtags: v.hashtags || [],\n        heygen_text: heygenText,\n        heygen_text_words: heygenText.split(/\\s+/).filter(w => w.length > 0).length,\n        heygen_payload: heygenPayload,\n        batch_id: batchInfo.batch_id,\n        batch_date: batchInfo.batch_date\n      }\n    });\n  }\n}\n\nif (results.length === 0) {\n  throw new Error(`Aucun script parsé (${skipped} skipped sur ${allInputs.length})`);\n}\n\nreturn results;"
+      },
+      "id": "parse-and-enrich",
+      "name": "📦 Parse + Build Payloads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Save Files to Disk V6 — slides fields, no remotion_props, no broll\nconst fs = require('fs');\nconst path = require('path');\n\nconst item = $json;\n\nconst baseDir = '/Users/ms/Documents/GASS HQ/content-engine/batches';\nconst batchDir = path.join(baseDir, item.batch_date);\n\nconst dirs = ['scripts', 'heygen', 'captions', 'logs', 'slides', 'subtitles', 'videos'];\nfor (const d of dirs) {\n  fs.mkdirSync(path.join(batchDir, d), { recursive: true });\n}\n\n// Script file V6 — includes slide fields, no broll\nconst scriptPath = path.join(batchDir, 'scripts', `${item.video_id}_script.json`);\nfs.writeFileSync(scriptPath, JSON.stringify({\n  video_id: item.video_id,\n  unique_id: item.unique_id,\n  topic: item.topic,\n  angle: item.angle,\n  script: item.script || '',\n  script_words: item.script_words || 0,\n  sections: item.sections || [],\n  hook: item.hook,\n  body: item.body,\n  cta: item.cta,\n  on_screen_text: item.on_screen_text,\n  caption: item.caption,\n  hashtags: item.hashtags,\n  batch_id: item.batch_id,\n  batch_date: item.batch_date\n}, null, 2));\n\n// HeyGen payload\nconst heygenPath = path.join(batchDir, 'heygen', `${item.video_id}_heygen.json`);\nfs.writeFileSync(heygenPath, JSON.stringify(item.heygen_payload, null, 2));\n\n// Caption\nconst captionPath = path.join(batchDir, 'captions', `${item.video_id}_caption.txt`);\nfs.writeFileSync(captionPath, `${item.caption}\\n\\n${(item.hashtags || []).join(' ')}`);\n\nreturn {\n  json: {\n    ...item,\n    files_saved: {\n      script: scriptPath,\n      heygen: heygenPath,\n      caption: captionPath\n    }\n  }\n};"
+      },
+      "id": "save-files",
+      "name": "💾 Save Files to Disk V6",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst summary = {\n  batch_id: items[0]?.json?.batch_id || 'unknown',\n  batch_date: items[0]?.json?.batch_date || 'unknown',\n  total_videos: items.length,\n  videos: items.map(item => ({\n    video_id: item.json.video_id,\n    topic: item.json.topic,\n    hook: item.json.hook?.substring(0, 60) + '...',\n    files: item.json.files_saved\n  })),\n  render_commands: items.map(item => item.json.render_command),\n  next_steps: [\n    '1. Review scripts in batches/' + (items[0]?.json?.batch_date || 'today') + '/scripts/',\n    '2. Update AVATAR_ID and VOICE_ID in heygen payloads',\n    '3. Run Remotion render commands (see render_commands array)',\n    '4. Or use: npm run pipeline -- --dry-run for placeholder renders'\n  ]\n};\n\n// Save batch log\nconst fs = require('fs');\nconst path = require('path');\nconst logPath = path.join('/Users/ms/Documents/GASS HQ/content-engine/batches', summary.batch_date, 'logs', `${summary.batch_id}_log.json`);\nfs.mkdirSync(path.dirname(logPath), { recursive: true });\nfs.writeFileSync(logPath, JSON.stringify(summary, null, 2));\n\n// Save render-all script\nconst renderAll = '#!/bin/bash\\n# Render all videos in batch\\ncd \"/Users/ms/Documents/GASS HQ/05_AI_SYSTEM/REMOTION\"\\n\\n' + summary.render_commands.join('\\n\\n') + '\\n\\necho \"All renders complete!\"';\nconst scriptPath = path.join('/Users/ms/Documents/GASS HQ/content-engine/batches', summary.batch_date, 'render_all.sh');\nfs.writeFileSync(scriptPath, renderAll, { mode: 0o755 });\n\nreturn [{ json: summary }];"
+      },
+      "id": "batch-summary",
+      "name": "📊 Batch Summary + Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1728,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "📤 Return Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1984,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Crée N items (1 par vidéo) avec unique_id par item\nconst batchInput = $input.first().json;\nconst count = Math.min(parseInt(batchInput.number_of_videos) || 10, 50);\nconst items = [];\n\nfor (let i = 1; i <= count; i++) {\n  // Unique ID: timestamp + 4-digit random — garantit des noms de fichiers uniques\n  const uniqueId = `${Date.now()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;\n  \n  items.push({\n    json: {\n      niche: batchInput.niche,\n      offer: batchInput.offer,\n      target_audience: batchInput.target_audience,\n      number_of_videos: 1,\n      content_pillars: batchInput.content_pillars,\n      CTA_type: batchInput.CTA_type,\n      script_index: i,\n      total_in_batch: count,\n      unique_id: uniqueId,\n      test_mode: batchInput.test_mode || false\n    }\n  });\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        304
+      ],
+      "id": "d984de94-5e40-4937-aa21-761fb53dcd96",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.heygen.com/v2/video/generate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "sk_V2_hgu_kdALDt0i5aj_ORQL9Br6kL0BHoQCA3ci60Q9DwlaRhUN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.heygen_payload) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "heygen-generate",
+      "name": "🎬 HeyGen — Generate Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1456,
+        672
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "POST vers HeyGen API v2 — body = heygen_payload"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge HeyGen generate response with original item data\n// $json = HeyGen API response (data.video_id)\n// Original item data accessible via $('💾 Save Files to Disk').item.json\n\nconst heygenResponse = $json;\nconst originalItem = $('💾 Save Files to Disk').item.json;\n\nconst videoId = heygenResponse?.data?.video_id;\n\nif (!videoId) {\n  return {\n    json: {\n      ...originalItem,\n      heygen_status: 'generate_failed',\n      heygen_error: heygenResponse?.error || heygenResponse?.message || JSON.stringify(heygenResponse).substring(0, 300)\n    }\n  };\n}\n\nreturn {\n  json: {\n    ...originalItem,\n    heygen_video_id: videoId,\n    heygen_status: 'generating',\n    heygen_poll_count: 0\n  }\n};"
+      },
+      "id": "heygen-merge-gen",
+      "name": "🔗 Merge Generate Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1728,
+        672
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.heygen.com/v1/video_status.get?video_id={{ $json.heygen_video_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "sk_V2_hgu_kdALDt0i5aj_ORQL9Br6kL0BHoQCA3ci60Q9DwlaRhUN"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "heygen-check-status",
+      "name": "🔄 HeyGen — Check Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1984,
+        672
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process HeyGen status response and merge with item data\n// $json = HeyGen status API response \n// Original merged data from Merge Generate Result\nconst statusResponse = $json;\nconst savedItem = $('🔗 Merge Generate Result').item.json;\n\nconst data = statusResponse?.data || statusResponse;\nconst status = data?.status || 'unknown';\nconst pollCount = (savedItem.heygen_poll_count || 0) + 1;\n\nif (status === 'completed') {\n  return {\n    json: {\n      ...savedItem,\n      heygen_status: 'completed',\n      heygen_video_url: data.video_url || '',\n      heygen_poll_count: pollCount\n    }\n  };\n}\n\nif (status === 'failed' || status === 'error') {\n  return {\n    json: {\n      ...savedItem,\n      heygen_status: 'failed',\n      heygen_error: data.error || 'Video generation failed',\n      heygen_poll_count: pollCount\n    }\n  };\n}\n\n// Still processing\nif (pollCount >= 20) {\n  return {\n    json: {\n      ...savedItem,\n      heygen_status: 'timeout',\n      heygen_error: 'Max polling attempts reached',\n      heygen_poll_count: pollCount\n    }\n  };\n}\n\nreturn {\n  json: {\n    ...savedItem,\n    heygen_status: 'polling',\n    heygen_poll_count: pollCount,\n    heygen_last_check: status\n  }\n};"
+      },
+      "id": "heygen-process-status",
+      "name": "🔗 Process Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        672
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-completed",
+              "leftValue": "={{ $json.heygen_status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "heygen-if-ready",
+      "name": "🔀 Video Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-polling",
+              "leftValue": "={{ $json.heygen_status }}",
+              "rightValue": "polling",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "heygen-if-polling",
+      "name": "🔀 Still Polling?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2768,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "id": "heygen-wait-30",
+      "name": "⏱️ Wait 30s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3024,
+        832
+      ],
+      "webhookId": "b964f95e-5930-43a7-a29d-d508d507bada"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.heygen_video_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "heygen-download-http",
+      "name": "📥 Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2768,
+        512
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Save downloaded HeyGen video to disk — V4 unique naming\nconst fs = require('fs');\nconst path = require('path');\n\nconst itemData = $('🔗 Process Status').item.json;\nconst videoId = itemData.video_id || 'unknown';\nconst batchDate = itemData.batch_date || new Date().toISOString().slice(0, 10);\n\nconst outputDir = '/Users/ms/Documents/GASS HQ/content-engine/output';\nconst batchVideoDir = '/Users/ms/Documents/GASS HQ/content-engine/batches/' + batchDate + '/videos';\nfs.mkdirSync(outputDir, { recursive: true });\nfs.mkdirSync(batchVideoDir, { recursive: true });\n\nconst filename = videoId + '_heygen.mp4';\nconst outputPath = path.join(outputDir, filename);\nconst batchPath = path.join(batchVideoDir, filename);\n\nconst binaryData = $binary;\nif (binaryData && binaryData.data) {\n  const buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n  \n  fs.writeFileSync(outputPath, buffer);\n  fs.writeFileSync(batchPath, buffer);\n  \n  const sizeMB = (buffer.length / (1024 * 1024)).toFixed(2);\n  \n  return {\n    json: {\n      ...itemData,\n      heygen_download: 'success',\n      heygen_output_path: outputPath,\n      heygen_batch_path: batchPath,\n      heygen_file_size_mb: sizeMB\n    }\n  };\n} else {\n  return {\n    json: {\n      ...itemData,\n      heygen_download: 'failed',\n      heygen_error: 'No binary data received from download'\n    }\n  };\n}"
+      },
+      "id": "heygen-save-video",
+      "name": "💾 Save Video to Disk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3024,
+        512
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Post-Process V4: B-roll download + Subtitles + FFmpeg montage\nconst { execSync } = require('child_process');\n\nconst itemData = $input.first().json;\nconst videoId = itemData.video_id || 'unknown';\nconst batchDate = itemData.batch_date || new Date().toISOString().slice(0, 10);\n\nconst cmd = `cd \"/Users/ms/Documents/GASS HQ/content-engine\" && node scripts/post-process.js --video-id \"${videoId}\" --date \"${batchDate}\"`;\n\ntry {\n  const output = execSync(cmd, {\n    shell: '/bin/bash',\n    encoding: 'utf-8',\n    timeout: 600000,\n    maxBuffer: 10 * 1024 * 1024\n  });\n\n  return {\n    json: {\n      ...itemData,\n      post_process: 'success',\n      final_video: '/Users/ms/Documents/GASS HQ/content-engine/output/' + videoId + '_final.mp4',\n      post_process_log: output.slice(-500)\n    }\n  };\n} catch (err) {\n  return {\n    json: {\n      ...itemData,\n      post_process: 'failed',\n      post_process_error: (err.stderr || err.message || '').slice(0, 500),\n      post_process_stdout: (err.stdout || '').slice(-500)\n    }\n  };\n}"
+      },
+      "id": "post-process-v4",
+      "name": "Post-Process V6",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3280,
+        512
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "🚀 Webhook — Batch Input": {
+      "main": [
+        [
+          {
+            "node": "✅ Validate & Prepare Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✅ Validate & Prepare Batch": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🤖 Groq — Generate Batch Scripts": {
+      "main": [
+        [
+          {
+            "node": "📦 Parse + Build Payloads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📦 Parse + Build Payloads": {
+      "main": [
+        [
+          {
+            "node": "💾 Save Files to Disk V6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 Batch Summary + Log": {
+      "main": [
+        [
+          {
+            "node": "📤 Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "🤖 Groq — Generate Batch Scripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎬 HeyGen — Generate Video": {
+      "main": [
+        [
+          {
+            "node": "🔗 Merge Generate Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔗 Merge Generate Result": {
+      "main": [
+        [
+          {
+            "node": "🔄 HeyGen — Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 HeyGen — Check Status": {
+      "main": [
+        [
+          {
+            "node": "🔗 Process Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔗 Process Status": {
+      "main": [
+        [
+          {
+            "node": "🔀 Video Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔀 Video Ready?": {
+      "main": [
+        [
+          {
+            "node": "📥 Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "🔀 Still Polling?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📥 Download Video": {
+      "main": [
+        [
+          {
+            "node": "💾 Save Video to Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔀 Still Polling?": {
+      "main": [
+        [
+          {
+            "node": "⏱️ Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "⏱️ Wait 30s": {
+      "main": [
+        [
+          {
+            "node": "🔄 HeyGen — Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 Save Video to Disk": {
+      "main": [
+        [
+          {
+            "node": "Post-Process V6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 Save Files to Disk V6": {
+      "main": [
+        [
+          {
+            "node": "📊 Batch Summary + Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🎬 HeyGen — Generate Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "15c1fef9-2df2-4abb-8994-eda47579fb80",
+  "meta": {
+    "instanceId": "79d2b64e935e4f010c1f6fa31eac0774a1e50b0101194eea11b0b3e43da0f17e"
+  },
+  "id": "hRz8joeGXIHujtBD",
+  "tags": []
+}
